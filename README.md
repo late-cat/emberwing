@@ -1,5 +1,7 @@
 # Emberwing
 
+**Play live:** https://emberwing-9pe.pages.dev/
+
 A 3D dragon-riding action game built with Three.js and Vite. Fly Ashra across fortified valleys, harbours, and citadels — breathing fire, dodging flak, chains, and wall guns, and burning down the Crown's strongholds across three chapters.
 
 ## Features
