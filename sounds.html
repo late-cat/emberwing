@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Emberwing: every sound</title>
+<style>
+  body { margin: 0; background: #14110f; color: #eadfce; font: 16px/1.5 Georgia, serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 36px 24px 90px; }
+  h1 { font-size: 26px; font-weight: normal; letter-spacing: 0.04em; margin: 0 0 6px; }
+  h2 { font-size: 15px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: #d9762b; margin: 38px 0 12px; }
+  p { color: #b3a694; margin: 0 0 14px; max-width: 68ch; }
+  .row { display: flex; gap: 16px; align-items: flex-start; padding: 13px 16px; margin: 0 0 8px; background: #1e1a17; border: 1px solid #3a322b; border-radius: 6px; }
+  .num { flex: none; width: 30px; font-size: 22px; color: #d9762b; line-height: 1.2; }
+  .txt { flex: 1; min-width: 0; }
+  b { display: block; font-weight: normal; font-size: 18px; color: #f3e9d8; }
+  span { color: #b3a694; font-size: 14.5px; }
+  .btns { flex: none; display: flex; flex-wrap: wrap; gap: 6px; max-width: 250px; justify-content: flex-end; }
+  button { min-width: 40px; padding: 8px 11px; font: 15px system-ui, sans-serif; color: #14110f; background: #d9762b; border: 0; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #f08a37; } button.on { background: #fff1d6; }
+  a { color: #f0a05a; } code { color: #f3e9d8; font-size: 14px; }
+  @media (max-width: 640px) { .row { flex-wrap: wrap; } .btns { max-width: none; justify-content: flex-start; } }
+</style></head><body><main>
+<h1>Every sound in Emberwing</h1>
+<p>The dragon's ten sounds come first, numbered. Each button plays one recording, once (a numbered button is one take of that sound; the game picks a take at random). "Loop" starts and stops a sound that runs all the time.</p>
+<p>To catch a sound in flight, open the game with <a href="/?names">names on screen</a>: each of the dragon's calls shows its number and name at the top left at the moment it plays. Then tell me the number to remove, make rarer or make quieter.</p>
+<div id="list"></div>
+<script>
+const DRAGON = [
+  ['Scream', 'screech', 'On her own every 24 to 46 seconds. Also as each breath of fire starts, on most fast dives, half the time a target catches fire, on the fly-in, at the win, and on the home screen.'],
+  ['Roar', 'roar', 'At the start of the fly-in, on some fast dives, half the time a target catches fire, when she takes a heavy hit, when she falls, at the win. Also about one in seven of her idle calls.'],
+  ['Growl', 'growl', 'Idle call: one of growl, snarl or roar comes every 5 to 10 seconds while she is not breathing fire; the growl is about half of them. Rebuilt today (it was the cow sound).'],
+  ['Snarl', 'snarl', 'About four in ten idle calls, and each time the boost starts. Rebuilt today.'],
+  ['Pain cry', 'pain', 'When a shot hurts her badly (half the time; the other half is a roar).'],
+  ['Breathing', 'loop_dragon', 'All the time under everything, deeper as she works harder.'],
+  ['Chest rumble', '@chest', 'All the time: a very low hum made in code (34 to 53 Hz), stronger on each wing stroke and while she breathes fire. Needs headphones or good speakers to hear.'],
+  ['Wing beat', 'flap', 'On every downstroke of the wings.'],
+  ['Fire start', 'breath_start', 'Each time she starts to breathe fire: a short growl rising into a whoosh. The scream (1) plays with it.'],
+  ['Fire stream', 'loop_breath', 'For as long as she breathes fire.'],
+];
+const GROUPS = [
+  ['Kael, the rider', /^voice_kael_/, 'The rider\'s lines in flight, in the voice of The Warlord. Lines with fort, harbour or capital in their name belong to that act.'],
+  ['Story voices', /^voice_/, 'Prologue, chapter cards and the lines during each chapter.'],
+  ['Soldiers and the town', /^(shout|scream|hey|horn|loop_men|loop_panic|loop_crowd|loop_bell)/, 'Shouts when they see her, screams when they burn, war horns from outposts and the town on first sight, crowd and panic, the alarm bell.'],
+  ['Guns, bolts and blasts', /^(cannon|flak|boom|bigboom|whizz|twang|snap|creak|collapse)/, 'Cannon, flak, powder blasts, shot passing close, crossbows, chains, buildings falling.'],
+  ['Wind and fire in the world', /^(loop_wind|loop_windlow|loop_burn)/, 'Wind over the wings, low wind near the ground, burning buildings nearby.'],
+  ['Music', /^music_/, 'Menu, battle, the last chapter, the ending.'],
+];
+const list = document.getElementById('list'); let ctx, cur = null;
+const stop = () => { if (cur) { cur.stop(); cur.b.classList.remove('on'); cur = null; } };
+function file(name, b, loop) {
+  if (cur && cur.b === b) return stop(); stop();
+  const a = new Audio(`/assets/audio/${name}.ogg`); a.loop = !!loop; a.play(); b.classList.add('on'); cur = { b, stop: () => a.pause() }; a.onended = () => { if (cur && cur.b === b) stop(); };
+}
+function chest(b) {   // the same two saws as the game, at flight level
+  if (cur && cur.b === b) return stop(); stop(); ctx = ctx || new AudioContext();
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 40; o2.frequency.value = 41.9; f.type = 'lowpass'; f.frequency.value = 150; g.gain.value = 0.24;
+  o1.connect(f); o2.connect(f); f.connect(g).connect(ctx.destination); o1.start(); o2.start(); b.classList.add('on'); cur = { b, stop: () => { o1.stop(); o2.stop(); } };
+}
+function row(num, name, text, names) {
+  const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div class="num">${num}</div><div class="txt"><b>${name}</b><span>${text}</span></div><div class="btns"></div>`; const bs = r.lastChild;
+  names.forEach((n, i) => { const b = document.createElement('button'); const loop = n.startsWith('loop_') || n.startsWith('music_') || n === '@chest';
+    b.textContent = loop ? 'Loop' : names.length > 1 ? (n.match(/_(\d+)$/) || [0, i + 1])[1] : 'Play'; b.title = n; b.onclick = () => (n === '@chest' ? chest(b) : file(n, b, loop)); bs.appendChild(b); });
+  list.appendChild(r);
+}
+fetch('/assets/audio/manifest.json').then(r => r.json()).then(all => {
+  const h = t => { const e = document.createElement('h2'); e.textContent = t; list.appendChild(e); }; const used = new Set();
+  h('The dragon');
+  DRAGON.forEach(([name, key, text], i) => { const names = key[0] === '@' ? [key] : all.filter(n => n === key || n.replace(/_\d+$/, '') === key); names.forEach(n => used.add(n)); row(i + 1, name, text, names); });
+  for (const [title, re, text] of GROUPS) {
+    const mine = all.filter(n => !used.has(n) && re.test(n)); if (!mine.length) continue; mine.forEach(n => used.add(n)); h(title);
+    const p = document.createElement('p'); p.textContent = text; list.appendChild(p);
+    const by = {}; for (const n of mine) (by[n.replace(/_\d+$/, '')] = by[n.replace(/_\d+$/, '')] || []).push(n);
+    for (const k in by) row('', k.replace(/^(voice_|loop_|music_)/, '').replace(/_/g, ' '), `<code>${k}</code>`, by[k]);
+  }
+  const rest = all.filter(n => !used.has(n)); if (rest.length) { h('Other'); const by = {}; for (const n of rest) (by[n.replace(/_\d+$/, '')] = by[n.replace(/_\d+$/, '')] || []).push(n); for (const k in by) row('', k.replace(/_/g, ' '), `<code>${k}</code>`, by[k]); }
+});
+</script>
+</main></body></html>
