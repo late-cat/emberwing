@@ -475,4 +475,6 @@ if (qs.has('fly')) G.api.fly(); else { title();
   else { const g = document.createElement('div'); g.className = 'gate'; g.innerHTML = '<div class="gk">A DRAGON RIDER\'S WAR</div><div class="gt">EMBERWING</div><div class="gs">Click to enter</div>'; document.body.append(g); const uiEl = document.getElementById('ui'); uiEl.style.visibility = 'hidden';
     const go = () => { audio.init(); G.growlT = 1.2; G.tfT = 4; uiEl.style.visibility = ''; g.classList.add('out'); setTimeout(() => g.remove(), 800); removeEventListener('keydown', go); };
     g.addEventListener('pointerdown', go); addEventListener('keydown', go); } }
+// VibeDock: only time in control of the game counts as play. Does nothing outside VibeDock.
+window.VibeDock?.init({ isPlaying: () => G.mode === 'play' });
 window.__ready = true;
